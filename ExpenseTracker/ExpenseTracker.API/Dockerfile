@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:8.0 as build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 as build
 
 WORKDIR /src
 
@@ -15,7 +15,7 @@ RUN dotnet publish "ExpenseTracker.API.csproj" -c Release -o /app/publish /p:Use
 
 
 
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 as final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 as final
 WORKDIR /app
 
 USER app
