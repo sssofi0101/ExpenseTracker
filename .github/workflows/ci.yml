@@ -35,3 +35,38 @@ jobs:
 
       - name: Test
         run: dotnet test ExpenseTracker.sln --no-build
+
+
+  build-and-publish:
+    needs: build-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Login to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io \
+            -u "${{ github.actor }}" --password-stdin
+
+      - name: Build Docker image
+        working-directory: ExpenseTracker
+        run: |
+          docker build \
+            -f ExpenseTracker.API/Dockerfile \
+            -t ghcr.io/sssofi0101/expensetracker:latest \
+            -t ghcr.io/sssofi0101/expensetracker:${{ github.sha }} \
+            .
+
+      - name: Push Docker image
+        run: |
+          docker push ghcr.io/sssofi0101/expensetracker:latest
+          docker push ghcr.io/sssofi0101/expensetracker:${{ github.sha }}
