@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+**/.env
+**/.env.*
+**/.idea/
+**/.vs/
+**/.git/
+**/appsettings.Local.json
+**/efbundle
+**/efbundle.exe
