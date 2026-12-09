@@ -1,4 +1,5 @@
 using ExpenseTracker.API.Infrastructure.Data;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,6 +12,11 @@ builder.Services.AddControllers();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<AppDbContext>(
+        name: "postgresql",
+        tags: new [] { "ready" } );
 
 var app = builder.Build();
 
@@ -25,8 +31,23 @@ app.UseHttpsRedirection();
 
 app.MapControllers();
 
-using (var scope = app.Services.CreateScope())
+app.MapHealthChecks("/health/live",
+    new HealthCheckOptions()
+    {
+        Predicate = _ => false,
+    });
+
+app.MapHealthChecks("/health/ready", 
+    new HealthCheckOptions()
+    {
+        Predicate = check => check.Tags.Contains("ready"),
+    });
+
+if (app.Environment.IsEnvironment("Testing") ||
+    app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
 {
+    using var scope = app.Services.CreateScope();
+
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
 }
