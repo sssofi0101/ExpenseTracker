@@ -1,5 +1,5 @@
 
-name: ExpenseTracker CI
+name: ExpenseTracker CI/CD
 
 on:
   push:
