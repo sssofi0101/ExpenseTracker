@@ -70,3 +70,28 @@ jobs:
         run: |
           docker push ghcr.io/sssofi0101/expensetracker:latest
           docker push ghcr.io/sssofi0101/expensetracker:${{ github.sha }}
+
+  deploy:
+    needs: build-and-publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Login to Azure
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy to Azure Container Apps
+        run: |
+          az containerapp update \
+            --name expensetracker-api-demo-2026 \
+            --resource-group rg-expensetracker-demo \
+            --image ghcr.io/sssofi0101/expensetracker:${{ github.sha }} \
+            --output none
